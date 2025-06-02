@@ -1,0 +1,203 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  password       String
+  phone          String?
+  location       String?
+  latitude       Float?
+  longitude      Float?
+  role           UserRole  @default(CUSTOMER)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  reviews        Review[]
+  likes          Like[]
+  orders         Order[]
+  shop           Shop?
+  notifications  Notification[]
+  complaints     Complaint[]
+}
+
+enum UserRole {
+  CUSTOMER
+  SHOP_OWNER
+  ADMIN
+}
+
+model Shop {
+  id                String    @id @default(cuid())
+  name              String
+  description       String?
+  address           String
+  landmark          String?
+  latitude          Float?
+  longitude         Float?
+  phone             String?
+  email             String?
+  avatar            String?
+  shopType          ShopType  @default(RESTAURANT)
+  deliveryAvailable Boolean   @default(false)
+  openTime          String?
+  closeTime         String?
+  status            ShopStatus @default(PENDING)
+  warningCount      Int       @default(0)
+  owner             User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId           String    @unique
+  foods             Food[]
+  combos            Combo[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+enum ShopType {
+  CART
+  RESTAURANT
+  HOTEL
+  MULTICUISINE
+}
+
+enum ShopStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BANNED
+}
+
+model Food {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  image       String?
+  isAvailable Boolean   @default(true)
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopId      String
+  reviews     Review[]
+  likes       Like[]
+  orders      OrderItem[]
+  combos      ComboFood[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Combo {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  discount    Float       @default(0)
+  isAvailable Boolean     @default(true)
+  shop        Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopId      String
+  foods       ComboFood[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  expiresAt   DateTime?
+}
+
+model ComboFood {
+  combo       Combo     @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  comboId     String
+  food        Food      @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  foodId      String
+  quantity    Int       @default(1)
+
+  @@id([comboId, foodId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  comment   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  foodId    String
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Like {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  foodId    String
+  createdAt DateTime @default(now())
+
+  @@id([userId, foodId])
+}
+
+model Order {
+  id            String     @id @default(cuid())
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  items         OrderItem[]
+  status        OrderStatus @default(PENDING)
+  totalAmount   Float
+  orderType     OrderType  @default(TAKEAWAY)
+  pickupTime    DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderType {
+  TAKEAWAY
+  DELIVERY
+  EAT_IN
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  foodId    String
+  quantity  Int
+  price     Float
+  notes     String?
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  type      String   @default("GENERAL")
+  createdAt DateTime @default(now())
+}
+
+model Complaint {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  shopId    String
+  message   String
+  severity  String   @default("MEDIUM")
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
